@@ -137,7 +137,9 @@ docker compose pull
 docker compose up -d
 ```
 
-Or use the built-in **Update** feature in the N.O.M.A.D. admin UI (Command Center → Settings → Updates).
+If you use the Container Manager GUI, pull the updated `ghcr.io/jarvisxyz/...:latest` images first (from the Image page or via SSH) before rebuilding or redeploying the project.
+
+> **Image tag & pull policy:** The default `ghcr.io/jarvisxyz/...` multi-arch images only publish the `:latest` tag (built weekly from upstream `main`; see [ARM64.md](./ARM64.md)). `docker-compose.yml` omits `pull_policy` (instead of setting `always` or explicit `missing`) so `docker compose up -d` and container recreates keep the local image while `docker compose pull` still refreshes `:latest` on older DSM 7.2 Compose 2.5.1 as well as newer Compose versions. Note that the upstream `updater` sidecar expects `/opt/project-nomad/compose.yml` and `ghcr.io/crosstalk-solutions/project-nomad`, so use the pull commands above for this Synology stack. On x86-64, if you prefer strict version pinning, switch to the upstream `ghcr.io/crosstalk-solutions/...` images and pin explicit release tags (or `@sha256:` digests).
 
 ---
 
