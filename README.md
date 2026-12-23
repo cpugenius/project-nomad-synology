@@ -44,7 +44,7 @@ SSH into your Synology and run the setup script in one command:
 ssh admin@192.168.1.x
 
 # Download and run the setup script
-curl -fsSL https://raw.githubusercontent.com/jarvisxyz/project-nomad-synology/main/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cpugenius/project-nomad-synology/main/setup.sh | bash
 
 # Start the stack
 cd /volume1/docker/project-nomad
@@ -71,8 +71,8 @@ mkdir -p /volume1/docker/project-nomad/{storage,mysql,redis}
 
 # 3. Copy files
 cd /volume1/docker/project-nomad
-curl -fsSL https://raw.githubusercontent.com/jarvisxyz/project-nomad-synology/main/docker-compose.yml -o docker-compose.yml
-curl -fsSL https://raw.githubusercontent.com/jarvisxyz/project-nomad-synology/main/.env.example -o .env
+curl -fsSL https://raw.githubusercontent.com/cpugenius/project-nomad-synology/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/cpugenius/project-nomad-synology/main/.env.example -o .env
 
 # 4. Edit .env — fill in your NAS IP and generate secrets
 nano .env
@@ -88,15 +88,15 @@ docker compose up -d
 
 ### Option 3: Container Manager GUI
 
-1. Open **Container Manager** in DSM
-2. Click **Project** → **Create**
-3. Enter project name: `project-nomad`
-4. Set path: `/volume1/docker/project-nomad`
-5. Click **Create docker-compose.yml** → paste the contents of `docker-compose.yml` from this repo
-6. Click **Next** → configure environment variables
-7. Click **Done**
+1. Prepare `/volume1/docker/project-nomad` via SSH first: create the `storage`, `mysql`, and `redis` folders and populate `.env` (run `setup.sh`, or copy `.env.example` and fill in `URL`, `APP_KEY`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD`)
+2. Open **Container Manager** in DSM
+3. Click **Project** → **Create**
+4. Enter project name: `project-nomad`
+5. Set path: `/volume1/docker/project-nomad`
+6. Click **Create docker-compose.yml** → paste the contents of `docker-compose.yml` from this repo (or use the existing file if `setup.sh` downloaded it)
+7. Click **Done** to build and start the project
 
-> The GUI method still requires you to create the `.env` file via SSH first, or enter each variable manually in the wizard.
+> Container Manager reads `.env` from the project path during YAML interpolation; creating or building the project without a populated `.env` and the data folders will fail.
 
 ---
 
@@ -111,6 +111,8 @@ docker compose up -d
 | FlatNotes (installed via UI) | 8200 | http://NAS_IP:8200 |
 | Kolibri (installed via UI) | 8300 | http://NAS_IP:8300 |
 | Ollama (installed via UI) | 11434 | http://NAS_IP:11434 |
+
+> **Dozzle security note:** Dozzle connects to Docker through `dozzle-socket-proxy` on an internal network, which blocks writes (`POST=0`) and non-container API endpoints (`images`, `volumes`, `exec`, `secrets`). Because `CONTAINERS=1` permits `GET /containers/*`, a compromised Dozzle container could still read container environment variables or files; port 9999 also has no authentication. Keep port 9999 off untrusted networks, or set `DOZZLE_BIND_ADDRESS` in `.env` (for example `127.0.0.1` behind an authenticating reverse proxy, or a trusted LAN interface IP).
 
 ---
 

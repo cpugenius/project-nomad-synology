@@ -74,17 +74,50 @@ services:
       timeout: 10s
       retries: 3
 
+  dozzle-socket-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
+    container_name: nomad_dozzle_socket_proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    # Upstream haproxy.cfg sets 10m client/server timeouts on non-/events routes,
+    # which cuts quiet Dozzle log streams (/containers/{id}/logs?follow=1).
+    command:
+      - sh
+      - -c
+      - >-
+        sed -i -E 's/timeout (client|server) [0-9]+[ms]/timeout \1 0/' /tmp/haproxy.cfg
+        && exec haproxy -W -db -f /tmp/haproxy.cfg
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - CONTAINERS=1
+      - EVENTS=1
+      - INFO=1
+      - PING=1
+      - VERSION=1
+      - POST=0
+      - DISABLE_IPV6=1
+    networks:
+      - dozzle-socket
+
   dozzle:
     image: amir20/dozzle:v10.0
     container_name: nomad_dozzle
     restart: unless-stopped
     ports:
-      - "9999:8080"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - "${DOZZLE_BIND_ADDRESS:-0.0.0.0}:9999:8080"
     environment:
+      - DOCKER_HOST=tcp://dozzle-socket-proxy:2375
       - DOZZLE_ENABLE_ACTIONS=false
       - DOZZLE_ENABLE_SHELL=false
+    depends_on:
+      - dozzle-socket-proxy
+    networks:
+      - default
+      - dozzle-socket
 
   updater:
     image: ghcr.io/jarvisxyz/project-nomad-sidecar-updater:latest
@@ -106,6 +139,10 @@ services:
     volumes:
       - /volume1:/host:ro,rslave
       - /volume1/docker/project-nomad/storage:/storage
+
+networks:
+  dozzle-socket:
+    internal: true
 
 volumes:
   nomad-update-shared:
