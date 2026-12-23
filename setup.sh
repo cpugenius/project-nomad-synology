@@ -102,7 +102,7 @@ success ".env file written (permissions: 600)."
 if [ ! -f "${COMPOSE_FILE}" ]; then
   info "Downloading docker-compose.yml..."
   if command -v curl &>/dev/null; then
-    curl -fsSL "https://raw.githubusercontent.com/eizus/project-nomad-synology/main/docker-compose.yml" \
+    curl -fsSL "https://raw.githubusercontent.com/cpugenius/project-nomad-synology/main/docker-compose.yml" \
       -o "${COMPOSE_FILE}"
     success "docker-compose.yml downloaded."
   else
